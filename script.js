@@ -2393,150 +2393,154 @@ function contactForPackage(packageName) {
     }, 100);
 }
 
-// Form Submission - ENHANCED
+// Apply form: submit application details and uploaded documents as multipart FormData.
 async function submitForm(e) {
     e.preventDefault();
 
-    // Get form
-    const form = e.target;
+    const form = e.currentTarget;
+    const successMsg = document.getElementById("successMessage");
+    const submitButton = document.getElementById("applySubmitButton");
+    const workerURL = "https://elite-italy-telegram.abderrahmanem627.workers.dev/";
+    const maxFileSize = 20 * 1024 * 1024;
+    const allowedExtensions = /\.(pdf|jpe?g|png)$/i;
 
-    // Get selected universities
     const selectedUniversities = Array.from(
         document.querySelectorAll("input[name='universities']:checked")
     ).map(cb => cb.value);
 
-    // Check university selection
     if (selectedUniversities.length === 0) {
         alert(t("select_uni_alert"));
         return;
     }
 
-    // Get selected majors
     const selectedMajors = Array.from(
         document.querySelectorAll("input[name='majors']:checked")
     ).map(cb => cb.value);
 
-    // Get form values
-    const data = {
-        name: document.querySelector("input[name='name']")?.value || "",
-        email: document.querySelector("input[name='email']")?.value || "",
-        phone: document.querySelector("input[name='phone']")?.value || "",
-        level: document.querySelector("select[name='level']")?.value || "",
-        package: document.querySelector("select[name='package']")?.value || "",
-        universities: selectedUniversities.join(", "),
-        majors: selectedMajors.join(", "),
-        message: document.querySelector("textarea[name='message']")?.value || "",
-        language: currentLang
-    };
+    // Validate every enabled file field before sending.
+    for (const input of form.querySelectorAll("input[type='file']:not(:disabled)")) {
+        const file = input.files[0];
+        if (!file) {
+            if (input.required) {
+                input.reportValidity();
+                return;
+            }
+            continue;
+        }
 
-    console.log("Sending application:", data);
+        if (!allowedExtensions.test(file.name)) {
+            alert(t("apply_file_type_error"));
+            input.value = "";
+            return;
+        }
 
-    // Show sending message
-    const successMsg = document.getElementById("successMessage");
+        if (file.size > maxFileSize) {
+            alert(file.name + " " + t("apply_file_size_error"));
+            input.value = "";
+            return;
+        }
+    }
+
+    const formData = new FormData(form);
+    formData.set("universities", selectedUniversities.join(", "));
+    formData.set("majors", selectedMajors.join(", "));
+    formData.set("language", currentLang);
 
     if (successMsg) {
         successMsg.style.display = "block";
         successMsg.textContent = t("sending_application");
+        successMsg.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    const oldButtonText = submitButton ? submitButton.textContent : "";
+    if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = t("sending_application");
     }
 
     try {
-
-        const response = await fetch(
-            "https://elite-italy-telegram.abderrahmanem627.workers.dev/",
-            {
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify(data)
-            }
-        );
+        // Do not set Content-Type manually; the browser adds the multipart boundary.
+        const response = await fetch(workerURL, {
+            method: "POST",
+            body: formData
+        });
 
         const result = await response.json();
-
-        console.log("Worker response:", result);
 
         if (!response.ok || !result.success) {
             throw new Error(
                 result.error?.description ||
                 result.error ||
-                "Failed to send application"
+                t("application_error")
             );
         }
 
-        // SUCCESS
         if (successMsg) {
             successMsg.style.display = "block";
             successMsg.textContent = t("application_success");
         }
 
-        // Reset form
         form.reset();
+        toggleApplyBachelorDocs();
 
-        // Reset university selections
-        document.querySelectorAll(
-            "input[name='universities']"
-        ).forEach(cb => {
+        document.querySelectorAll("input[name='universities']").forEach(cb => {
+            cb.checked = false;
+        });
+        document.querySelectorAll("input[name='majors']").forEach(cb => {
             cb.checked = false;
         });
 
-        // Reset major selections
-        document.querySelectorAll(
-            "input[name='majors']"
-        ).forEach(cb => {
-            cb.checked = false;
-        });
+        const selectedUnisSummary = document.getElementById("selectedUnisSummary");
+        const selectedMajorsSummary = document.getElementById("selectedMajorsSummary");
+        const noMajorsMessage = document.getElementById("noMajorsMessage");
+        const majorsCheckboxes = document.getElementById("majorsCheckboxes");
 
-        // Reset summaries
-        const selectedUnisSummary =
-            document.getElementById("selectedUnisSummary");
+        if (selectedUnisSummary) selectedUnisSummary.style.display = "none";
+        if (selectedMajorsSummary) selectedMajorsSummary.style.display = "none";
+        if (noMajorsMessage) noMajorsMessage.style.display = "block";
+        if (majorsCheckboxes) majorsCheckboxes.innerHTML = "";
 
-        const selectedMajorsSummary =
-            document.getElementById("selectedMajorsSummary");
-
-        const noMajorsMessage =
-            document.getElementById("noMajorsMessage");
-
-        const majorsCheckboxes =
-            document.getElementById("majorsCheckboxes");
-
-        if (selectedUnisSummary) {
-            selectedUnisSummary.style.display = "none";
-        }
-
-        if (selectedMajorsSummary) {
-            selectedMajorsSummary.style.display = "none";
-        }
-
-        if (noMajorsMessage) {
-            noMajorsMessage.style.display = "block";
-        }
-
-        if (majorsCheckboxes) {
-            majorsCheckboxes.innerHTML = "";
-        }
-
-        // Hide success message after 5 seconds
         setTimeout(() => {
-            if (successMsg) {
-                successMsg.style.display = "none";
-            }
+            if (successMsg) successMsg.style.display = "none";
         }, 5000);
 
     } catch (error) {
-
         console.error("Application error:", error);
-
         if (successMsg) {
             successMsg.style.display = "block";
             successMsg.textContent = t("application_error");
         }
-
         alert(t("application_problem_alert"));
+    } finally {
+        if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.textContent = oldButtonText;
+        }
     }
 }
+
+// Show bachelor's diploma and transcript fields only for Master's applicants.
+function toggleApplyBachelorDocs() {
+    const form = document.querySelector("#contact form");
+    const box = document.getElementById("applyBachelorDocs");
+    const levelSelect = form?.querySelector("select[name='level']");
+    if (!form || !box || !levelSelect) return;
+
+    const isMaster = levelSelect.value === "master";
+    box.style.display = isMaster ? "block" : "none";
+
+    box.querySelectorAll("input[type='file']").forEach(input => {
+        input.disabled = !isMaster;
+        input.required = isMaster;
+    });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const levelSelect = document.querySelector("#contact select[name='level']");
+    if (levelSelect) levelSelect.addEventListener("change", toggleApplyBachelorDocs);
+    toggleApplyBachelorDocs();
+});
+
 // ===== LANGUAGE DROPDOWN =====
 const LANG_UI = { en: ["🇬🇧", "EN"], fr: ["🇫🇷", "FR"], ar: ["🇩🇿", "AR"] };
 
@@ -2967,3 +2971,44 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 });
+
+// Apply-section document upload labels and validation messages.
+Object.assign(TRANSLATIONS.en, {
+    apply_documents_title: "Upload Your Documents",
+    apply_documents_note: "Accepted formats: PDF, JPG and PNG. Maximum 20 MB per file.",
+    apply_hs_diploma: "High School Diploma *",
+    apply_hs_transcript: "High School Transcript *",
+    apply_ielts: "IELTS Certificate (Optional)",
+    apply_bachelor_diploma: "Bachelor's Degree Diploma *",
+    apply_bachelor_transcript: "Bachelor's Degree Transcript *",
+    apply_passport: "Passport Copy *",
+    apply_file_type_error: "Please upload only PDF, JPG or PNG files.",
+    apply_file_size_error: "exceeds the 20 MB limit."
+});
+
+Object.assign(TRANSLATIONS.fr, {
+    apply_documents_title: "Télécharger vos documents",
+    apply_documents_note: "Formats acceptés : PDF, JPG et PNG. Maximum 20 Mo par fichier.",
+    apply_hs_diploma: "Diplôme de fin d'études secondaires *",
+    apply_hs_transcript: "Relevé de notes du secondaire *",
+    apply_ielts: "Certificat IELTS (Facultatif)",
+    apply_bachelor_diploma: "Diplôme de licence *",
+    apply_bachelor_transcript: "Relevé de notes de licence *",
+    apply_passport: "Copie du passeport *",
+    apply_file_type_error: "Veuillez téléverser uniquement des fichiers PDF, JPG ou PNG.",
+    apply_file_size_error: "dépasse la limite de 20 Mo."
+});
+
+Object.assign(TRANSLATIONS.ar, {
+    apply_documents_title: "رفع الوثائق",
+    apply_documents_note: "الصيغ المقبولة: PDF وJPG وPNG. الحد الأقصى 20 ميغابايت لكل ملف.",
+    apply_hs_diploma: "شهادة الثانوية العامة *",
+    apply_hs_transcript: "كشف نقاط الثانوية العامة *",
+    apply_ielts: "شهادة IELTS (اختياري)",
+    apply_bachelor_diploma: "شهادة البكالوريوس *",
+    apply_bachelor_transcript: "كشف نقاط البكالوريوس *",
+    apply_passport: "نسخة من جواز السفر *",
+    apply_file_type_error: "يرجى رفع ملفات PDF أو JPG أو PNG فقط.",
+    apply_file_size_error: "يتجاوز الحد الأقصى 20 ميغابايت."
+});
+
