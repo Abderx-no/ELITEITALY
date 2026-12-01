@@ -248,6 +248,38 @@ document.addEventListener("DOMContentLoaded", function () {
 <div id="selectedMajorsList" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;"></div></div>
 </div>
 
+<div style="margin-bottom:40px;padding-bottom:30px;border-bottom:2px solid #f0f0f0;">
+<h3 data-i18n="apply_documents_title" style="color:var(--primary-dark);margin-bottom:12px;font-weight:700;"><i class="fas fa-file-upload"></i> Upload Your Documents</h3>
+<p data-i18n="apply_documents_note" style="color:var(--text-light);margin-bottom:20px;">Accepted formats: PDF, JPG and PNG. Maximum 20 MB per file.</p>
+
+<div class="form-group">
+<label data-i18n="apply_hs_diploma">High School Diploma *</label>
+<input type="file" name="highschool_diploma" accept=".pdf,.jpg,.jpeg,.png" required>
+</div>
+<div class="form-group">
+<label data-i18n="apply_hs_transcript">High School Transcript *</label>
+<input type="file" name="highschool_transcript" accept=".pdf,.jpg,.jpeg,.png" required>
+</div>
+<div class="form-group">
+<label data-i18n="apply_ielts">IELTS Certificate (Optional)</label>
+<input type="file" name="ielts_certificate" accept=".pdf,.jpg,.jpeg,.png">
+</div>
+<div id="applyBachelorDocs" style="display:none;">
+<div class="form-group">
+<label data-i18n="apply_bachelor_diploma">Bachelor's Degree Diploma *</label>
+<input type="file" name="bachelor_diploma" accept=".pdf,.jpg,.jpeg,.png" disabled>
+</div>
+<div class="form-group">
+<label data-i18n="apply_bachelor_transcript">Bachelor's Degree Transcript *</label>
+<input type="file" name="bachelor_transcript" accept=".pdf,.jpg,.jpeg,.png" disabled>
+</div>
+</div>
+<div class="form-group">
+<label data-i18n="apply_passport">Passport Copy *</label>
+<input type="file" name="passport" accept=".pdf,.jpg,.jpeg,.png" required>
+</div>
+</div>
+
 <div style="margin-bottom:30px;">
 <h3 style="color:var(--primary-dark);margin-bottom:20px;font-weight:700;">Additional Information</h3>
 <div class="form-group"><label>Tell us about yourself *</label>
@@ -259,7 +291,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 <input type="hidden" id="selectedUnis" name="universities" value="">
 <input type="hidden" id="selectedMajorsInput" name="majors" value="">
-<button type="submit" class="btn btn-primary" style="width:100%;padding:15px;font-size:1.1rem;font-weight:700;">Submit Application</button>
+<button id="applySubmitButton" type="submit" class="btn btn-primary" style="width:100%;padding:15px;font-size:1.1rem;font-weight:700;">Submit Application</button>
 </form>
 
 <div style="margin-top:40px;padding-top:40px;border-top:2px solid #f0f0f0;">
